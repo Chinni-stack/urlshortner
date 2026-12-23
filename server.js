@@ -1,8 +1,8 @@
-// Run: node --env-file=.env server.js   (Node 20.6+, no npm packages)
+﻿// Run: node --env-file=.env server.js   (Node 20.6+, no npm packages)
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
-const { GROQ_API_KEY, TAVILY_API_KEY, GROQ_MODEL = 'openai/gpt-oss-120b', PORT = 3000, HOST = '127.0.0.1' } = process.env;
+const { GROQ_API_KEY, TAVILY_API_KEY, GROQ_MODEL = 'openai/gpt-oss-120b', PORT = 3000, HOST = process.env.RENDER ? '0.0.0.0' : '127.0.0.1' } = process.env;
 const FILES = { '/': ['index.html', 'text/html'], '/style.css': ['style.css', 'text/css'], '/script.js': ['script.js', 'text/javascript'] };
 let hits = 0;
 setInterval(() => { hits = 0; }, 60000).unref();
