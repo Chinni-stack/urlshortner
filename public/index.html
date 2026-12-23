@@ -1,0 +1,48 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>URL Shortener | System Design Studio</title><link rel="stylesheet" href="style.css"></head><body>
+<aside><h1>🔗 LinkForge</h1><nav id="nav"></nav><button id="theme">🌓 <span>Theme</span></button></aside>
+<main>
+<section id="req" data-t="📋 Requirements"><h2>Requirements</h2><div class="grid"><div class="card stat"><b data-n="5800">0</b>redirects per second</div><div class="card stat"><b data-n="100">0</b>million daily users</div><div class="card stat"><b data-n="200">0</b>ms latency target</div></div><div class="grid">
+<div class="card"><h3>Functional</h3><ul><li>Create a short URL from a long URL</li><li>Redirect short URL to the original</li><li>Optional custom alias</li><li>Optional expiry date</li></ul></div>
+<div class="card"><h3>Non-functional</h3><ul><li><b>Low latency:</b> redirect under 200 ms</li><li><b>Availability:</b> preferred over consistency for redirects</li><li><b>Uniqueness:</b> one code, one URL</li><li><b>Scale:</b> 100M daily users, 1B URLs</li></ul></div>
+<div class="card"><h3>Estimates (assumed)</h3><ul><li>5 clicks per user: ~5,800 redirects/s (peak ~58,000)</li><li>1B URLs over 5 years: ~6 writes/s</li><li>500 bytes per row: ~500 GB</li></ul></div></div></section>
+<section id="api" data-t="🔌 API"><h2>API design</h2><div class="grid">
+<div class="card"><h3><em>POST</em> /v1/urls</h3><pre>{ "longUrl": "https://…",
+  "customAlias": "my-link",
+  "expiresAt": "2027-12-31T00:00:00Z" }
+
+201 { "shortUrl": "https://sho.rt/aZ3kP9q" }
+400 invalid URL
+409 alias taken</pre></div>
+<div class="card"><h3><em>GET</em> /{code}</h3><pre>302 Location: &lt;longUrl&gt;
+404 unknown code
+410 link expired</pre><p>302 lets the server count every click. 301 is cached by the browser, which lowers load.</p></div></div></section>
+<section id="flow" data-t="🎬 Workflow"><h2>Animated workflow and high level design</h2><div class="row" id="tabs"></div><div class="card"><div id="stage"><i id="dot"></i></div><p id="say"></p><div class="row"><button class="p" id="play">▶ Play</button><button id="next">Next step</button><button id="reset">Reset</button><button id="explain">✨ AI explain this step</button></div></div><p>Tap any box to learn its job.</p></section>
+<section id="lld" data-t="🧩 Low level"><h2>Low level design</h2><div class="grid">
+<div class="card"><h3>Table: urls</h3><pre>code       VARCHAR(30)  PRIMARY KEY
+long_url   TEXT         NOT NULL
+user_id    BIGINT
+created_at TIMESTAMP
+expires_at TIMESTAMP    NULL</pre></div>
+<div class="card"><h3>Classes</h3><pre>IdGenerator.next(): number
+Base62.encode(n): string
+UrlService.create(url, alias, exp)
+UrlService.resolve(code)
+Cache.get(code) / set(code, url, ttl)
+UrlRepository.save() / find()</pre></div>
+<div class="card"><h3>create()</h3><pre>validate(url)
+code = alias ?? encode(ids.next())
+insert row (unique code)
+  if duplicate alias: return 409
+  if duplicate generated code: retry
+return 201</pre></div>
+<div class="card"><h3>resolve()</h3><pre>hit = cache.get(code)
+if hit: return 302
+row = repo.find(code)
+if !row: return 404
+if row.expired: return 410
+cache.set(code, url, min(1h, timeLeft))
+return 302</pre></div></div>
+<div class="card"><h3>Watch Base62 encoding</h3><div class="row"><input id="num" type="number" value="123456789" min="0"><button class="p" id="enc">Encode</button></div><div id="steps"></div></div>
+<div class="card"><h3>Unique IDs</h3><p><b>Counter ranges:</b> ZooKeeper gives each write server its own block of numbers. <b>Snowflake:</b> 41 bits time, 10 bits machine, 12 bits sequence. It can need 11 characters. <b>Hashing:</b> truncated hashes can collide, so check and retry.</p></div></section>
+<section id="ai" data-t="🤖 AI Tutor"><h2>AI Tutor</h2><div class="card"><div class="row"><select id="mode" aria-label="AI mode"><option value="tutor">🎓 Tutor</option><option value="interview">🎤 Mock interview</option><option value="quiz">🧠 Quiz me</option><option value="review">🔍 Review my design</option></select><button id="clear">Clear chat</button></div><div class="row" id="chips"></div><div id="chat" aria-live="polite"></div><div class="row"><input id="q" placeholder="Ask about this design"><button class="p" id="ask">Send</button></div><label><input type="checkbox" id="web"> Search the web with Tavily</label></div></section>
+</main><script src="script.js"></script></body></html>
